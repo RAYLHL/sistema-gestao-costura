@@ -4,6 +4,9 @@
       <div class="batch-title-group">
         <div class="batch-title-row">
           <h3 class="batch-name">{{ batch.name }}</h3>
+          <span v-if="batch.reference" class="badge-reference" :title="`Referência: ${batch.reference}`">
+            ref: {{ batch.reference }}
+          </span>
           <span class="badge-category" :class="categoryClass">
             {{ batch.category }}
           </span>
@@ -46,8 +49,7 @@
 
     <div v-if="visibleSizes.length > 0" class="sizes-strip">
       <div v-for="size in visibleSizes" :key="size.tamanho" class="size-chip">
-        <span class="size-label">{{ size.tamanho }}</span>
-        <span class="size-qty">{{ formatNumber(size.quantidade) }}</span>
+        <span class="size-tag">{{ size.tamanho }} - {{ formatNumber(size.quantidade) }}</span>
       </div>
     </div>
     <p v-else class="sizes-empty">Grade não informada neste lote.</p>
@@ -144,6 +146,19 @@ const visibleSizes = computed(() =>
   color: var(--text-primary);
 }
 
+.badge-reference {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  background-color: var(--bg-surface-subtle);
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
+  word-break: break-all;
+}
+
 .batch-dates-list {
   display: flex;
   flex-direction: column;
@@ -191,7 +206,8 @@ html.dark-theme .batch-date.completed-text {
 
 .sizes-strip {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: stretch;
   gap: 0.4rem;
 }
 
@@ -199,25 +215,20 @@ html.dark-theme .batch-date.completed-text {
   background-color: var(--bg-surface-subtle);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-sm);
-  padding: 0.4rem 0.55rem;
-  min-width: 54px;
-  text-align: center;
+  padding: 0.4rem 0.6rem;
+  min-width: 0;
+  text-align: left;
   display: flex;
   align-items: baseline;
-  justify-content: center;
-  gap: 0.35rem;
+  justify-content: space-between;
+  gap: 0.5rem;
 }
 
-.size-label {
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: var(--text-secondary);
-}
-
-.size-qty {
-  font-size: 0.85rem;
+.size-tag {
+  font-size: 0.82rem;
   font-weight: 700;
   color: var(--text-primary);
+  word-break: break-word;
 }
 
 .sizes-empty {

@@ -5,7 +5,7 @@
       <!-- Cabeçalho -->
       <header class="png-header">
         <div>
-          <span class="png-brand">GESTÃO DE FACÇÃO DE COSTURA • ATELIÊFLOW</span>
+          <span class="png-brand">GESTÃO DE FACÇÃO DE COSTURA • ATELIÊ DA MARY</span>
           <h1 class="png-title">Extrato mensal de produção</h1>
           <p class="png-period">Período de referência: <strong>{{ periodLabel }}</strong></p>
         </div>
@@ -15,38 +15,20 @@
         </div>
       </header>
 
-      <!-- Indicadores -->
-      <section class="png-kpis">
-        <div class="png-kpi-box">
-          <span class="png-kpi-label">Lotes registrados</span>
-          <strong class="png-kpi-val">{{ formatNumber(batches.length) }}</strong>
-        </div>
-        <div class="png-kpi-box">
-          <span class="png-kpi-label">Em andamento</span>
-          <strong class="png-kpi-val amber">{{ formatNumber(inProgressCount) }}</strong>
-        </div>
-        <div class="png-kpi-box">
-          <span class="png-kpi-label">Concluídos</span>
-          <strong class="png-kpi-val green">{{ formatNumber(completedCount) }}</strong>
-        </div>
-        <div class="png-kpi-box">
-          <span class="png-kpi-label">Total de peças</span>
-          <strong class="png-kpi-val">{{ formatNumber(totalPieces) }} un.</strong>
-        </div>
-        <div class="png-kpi-box highlight">
-          <span class="png-kpi-label">Faturamento do período</span>
-          <strong class="png-kpi-val emerald">{{ formatCurrency(totalRevenue) }}</strong>
-        </div>
-      </section>
-
       <!-- Tabela de lotes -->
       <table class="png-table">
+        <colgroup>
+          <col style="width: 24%" />
+          <col style="width: 14%" />
+          <col style="width: 42%" />
+          <col style="width: 8%" />
+          <col style="width: 12%" />
+        </colgroup>
         <thead>
           <tr>
             <th>Lote</th>
-            <th>Início</th>
-            <th>Conclusão</th>
-            <th>Status</th>
+            <th>Referência</th>
+            <th>Peças por tamanho</th>
             <th class="num">Peças</th>
             <th class="num">Valor total</th>
           </tr>
@@ -56,18 +38,9 @@
             <td class="lot-cell">
               <strong>{{ batch.name }}</strong>
               <span class="lot-cat">{{ batch.category }} • {{ formatCurrency(batch.unitPrice) }}/pç</span>
-              <span class="lot-cat">Grade: {{ formatSizes(batch.sizes) }}</span>
             </td>
-            <td>{{ formatDateBR(batch.startedAt || batch.receivedDate) }}</td>
-            <td>{{ batch.completedAt ? formatDateBR(batch.completedAt) : '-' }}</td>
-            <td>
-              <span
-                class="png-status-pill"
-                :class="batch.status === 'COMPLETED' ? 'done' : 'wip'"
-              >
-                {{ batch.status === 'COMPLETED' ? 'Concluído' : 'Em andamento' }}
-              </span>
-            </td>
+            <td class="ref-cell">{{ batch.reference || '-' }}</td>
+            <td class="sizes-cell">{{ formatSizes(batch.sizes) }}</td>
             <td class="num">{{ formatNumber(batch.totalPieces) }}</td>
             <td class="num bold">{{ formatCurrency(batch.totalValue) }}</td>
           </tr>
@@ -77,7 +50,7 @@
       <!-- Rodapé -->
       <footer class="png-footer">
         <div class="png-footer-note">
-          Documento gerado automaticamente pelo sistema AteliêFlow.
+          Documento gerado automaticamente pelo sistema Ateliê da Mary.
         </div>
         <div class="png-footer-totals">
           <div>
@@ -97,7 +70,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import type { Batch } from '@/types';
-import { formatCurrency, formatDateBR, formatNumber, formatSizes } from '@/utils/formatters';
+import { formatCurrency, formatNumber, formatSizes } from '@/utils/formatters';
 import { exportElementToPng } from '@/services/pngExportService';
 
 const props = defineProps<{
@@ -115,14 +88,6 @@ const generatedAt = computed(() => {
     minute: '2-digit'
   })}`;
 });
-
-const inProgressCount = computed(
-  () => props.batches.filter((b) => b.status === 'IN_PROGRESS').length
-);
-
-const completedCount = computed(
-  () => props.batches.filter((b) => b.status === 'COMPLETED').length
-);
 
 const totalPieces = computed(() =>
   props.batches.reduce((sum, b) => sum + b.totalPieces, 0)
@@ -174,7 +139,7 @@ defineExpose({
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.06em;
-  color: #10b981;
+  color: #b91078;
   margin-bottom: 4px;
 }
 
@@ -204,54 +169,12 @@ defineExpose({
   color: #09090b;
 }
 
-.png-kpis {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 10px;
-  margin-bottom: 24px;
-}
-
-.png-kpi-box {
-  background-color: #fafafa;
-  border: 1px solid #e4e4e7;
-  border-radius: 10px;
-  padding: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.png-kpi-box.highlight {
-  background-color: #ecfdf5;
-  border-color: #a7f3d0;
-}
-
-.png-kpi-label {
-  font-size: 11px;
-  font-weight: 600;
-  color: #52525b;
-}
-
-.png-kpi-val {
-  font-size: 16px;
-  font-weight: 800;
-  color: #09090b;
-}
-
-.png-kpi-val.amber {
-  color: #d97706;
-}
-
-.png-kpi-val.green,
-.png-kpi-val.emerald {
-  color: #059669;
-}
-
 .png-table {
   width: 100%;
   border-collapse: collapse;
   margin-bottom: 24px;
   font-size: 13px;
+  table-layout: fixed;
 }
 
 .png-table th {
@@ -261,18 +184,42 @@ defineExpose({
   text-align: left;
   padding: 10px 12px;
   border-bottom: 2px solid #d4d4d8;
+  overflow-wrap: break-word;
+  word-break: break-word;
 }
 
 .png-table td {
   padding: 10px 12px;
   border-bottom: 1px solid #e4e4e7;
   color: #27272a;
-  vertical-align: middle;
+  vertical-align: top;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+.ref-cell {
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: break-word;
+  line-height: 1.45;
+  color: #27272a;
+  font-weight: 600;
+}
+
+.sizes-cell {
+  white-space: pre-line;
+  overflow-wrap: break-word;
+  word-break: break-word;
+  line-height: 1.55;
 }
 
 .png-table th.num,
 .png-table td.num {
   text-align: right;
+}
+
+.png-table td.num {
+  white-space: nowrap;
 }
 
 .png-table td.bold {
@@ -289,24 +236,6 @@ defineExpose({
 .lot-cat {
   font-size: 11px;
   color: #71717a;
-}
-
-.png-status-pill {
-  display: inline-block;
-  padding: 3px 8px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.png-status-pill.done {
-  background-color: #d1fae5;
-  color: #065f46;
-}
-
-.png-status-pill.wip {
-  background-color: #fef3c7;
-  color: #92400e;
 }
 
 .png-footer {

@@ -31,6 +31,19 @@
             </div>
 
             <div class="field-group">
+              <label for="batch-reference" class="form-label">Referência / código</label>
+              <input
+                id="batch-reference"
+                v-model="form.reference"
+                type="text"
+                class="form-control"
+                placeholder="Ex: REF-104, ABC/123, #01…"
+                autocomplete="off"
+              />
+              <span class="field-hint">Código livre — aceita qualquer caractere (opcional).</span>
+            </div>
+
+            <div class="field-group">
               <label for="batch-date" class="form-label">Data de recebimento *</label>
               <AppDateField
                 id="batch-date"
@@ -111,6 +124,10 @@
             <strong>{{ form.name.trim() || 'Não informado' }}</strong>
           </div>
           <div class="summary-row">
+            <span>Referência</span>
+            <strong>{{ form.reference.trim() || '-' }}</strong>
+          </div>
+          <div class="summary-row">
             <span>Status inicial</span>
             <span class="badge-status in-progress">Em andamento</span>
           </div>
@@ -170,6 +187,7 @@ const batchStore = useBatchStore();
 
 const form = reactive<BatchInput>({
   name: '',
+  reference: '',
   receivedDate: getTodayISO(),
   category: 'Unissex',
   unitPrice: 0,
@@ -191,6 +209,7 @@ function resetSizes() {
 
 function resetForm() {
   form.name = '';
+  form.reference = '';
   form.receivedDate = getTodayISO();
   form.category = 'Unissex';
   form.unitPrice = 0;
@@ -283,6 +302,13 @@ html.dark-theme .feedback-banner.success {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
+}
+
+.field-hint {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  margin-top: 0.3rem;
+  display: block;
 }
 
 .divider {

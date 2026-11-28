@@ -3,6 +3,7 @@ import vue from '@vitejs/plugin-vue';
 import { fileURLToPath, URL } from 'node:url';
 
 export default defineConfig({
+  base: '/sistema-gestao-costura/',
   plugins: [vue()],
   resolve: {
     alias: {

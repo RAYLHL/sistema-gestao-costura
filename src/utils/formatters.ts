@@ -76,7 +76,8 @@ export function formatSizes(
   sizes: ReadonlyArray<{ tamanho: string; quantidade: number }>
 ): string {
   if (!sizes || sizes.length === 0) return 'Sem grade';
-  return sizes.map((size) => `${size.tamanho}: ${size.quantidade}`).join(' • ');
+  // Um tamanho por linha, sem bullet; `tamanho - quantidade`.
+  return sizes.map((size) => `${size.tamanho} - ${size.quantidade}`).join('\n');
 }
 
 export function getTodayISO(): string {

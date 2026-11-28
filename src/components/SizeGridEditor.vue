@@ -10,6 +10,7 @@
           class="form-control"
           placeholder="Ex: 12, P, 4 anos, Único"
           maxlength="20"
+          @input="onLabelInput"
           @keydown.enter.prevent="addSize"
         />
       </div>
@@ -107,6 +108,18 @@ const uid = useId();
 const newLabel = ref('');
 const newQuantity = ref<number | null>(null);
 const localError = ref('');
+
+// Converte o campo Tamanho para UPPERCASE enquanto digita.
+function onLabelInput(event: Event) {
+  const input = event.target as HTMLInputElement;
+  const upper = input.value.toUpperCase();
+  if (input.value !== upper) {
+    input.value = upper;
+    newLabel.value = upper;
+  } else {
+    newLabel.value = input.value;
+  }
+}
 
 const sizes = computed<BatchSize[]>(() => props.modelValue || []);
 

@@ -14,6 +14,8 @@ export type BatchStatus = 'IN_PROGRESS' | 'COMPLETED';
 export interface Batch {
   id: string;
   name: string;
+  /** Código de referência livre (aceita qualquer caractere). */
+  reference: string;
   receivedDate: string; // YYYY-MM-DD (data base para filtros mensais/anuais)
   startedAt: string; // ISO datetime de início
   completedAt: string | null; // ISO datetime de conclusão (null enquanto em andamento ou legado sem data)
@@ -28,6 +30,7 @@ export interface Batch {
 
 export interface BatchInput {
   name: string;
+  reference: string;
   receivedDate: string;
   category: ClothingCategory;
   unitPrice: number;

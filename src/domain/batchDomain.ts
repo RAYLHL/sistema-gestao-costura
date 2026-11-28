@@ -16,7 +16,7 @@ export const LEGACY_CLOTHING_SIZES = ['PP', 'P', 'M', 'G', 'GG', 'XG', 'EXG'] as
 export const CLOTHING_CATEGORIES: ClothingCategory[] = ['Masculino', 'Feminino', 'Unissex'];
 
 export function normalizeSizeLabel(value: unknown): string {
-  return String(value ?? '').trim().replace(/\s+/g, ' ');
+  return String(value ?? '').trim().replace(/\s+/g, ' ').toUpperCase();
 }
 
 /**
@@ -149,6 +149,7 @@ export function createBatchEntity(input: BatchInput): Batch {
   return {
     id: crypto.randomUUID ? crypto.randomUUID() : `lote-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     name: input.name.trim(),
+    reference: input.reference ?? '',
     receivedDate: input.receivedDate,
     startedAt: nowISO,
     completedAt: null,
@@ -211,6 +212,7 @@ export function normalizeLegacyBatch(raw: Partial<Batch> & Record<string, unknow
   return {
     id: String(raw.id || `lote-migrado-${Math.random().toString(36).slice(2, 9)}`),
     name: String(raw.name || 'Lote sem identificação'),
+    reference: typeof raw.reference === 'string' ? raw.reference : '',
     receivedDate,
     startedAt,
     completedAt,
