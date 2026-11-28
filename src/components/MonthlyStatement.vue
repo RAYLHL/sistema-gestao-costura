@@ -56,6 +56,7 @@
             <td class="lot-cell">
               <strong>{{ batch.name }}</strong>
               <span class="lot-cat">{{ batch.category }} • {{ formatCurrency(batch.unitPrice) }}/pç</span>
+              <span class="lot-cat">Grade: {{ formatSizes(batch.sizes) }}</span>
             </td>
             <td>{{ formatDateBR(batch.startedAt || batch.receivedDate) }}</td>
             <td>{{ batch.completedAt ? formatDateBR(batch.completedAt) : '-' }}</td>
@@ -96,7 +97,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import type { Batch } from '@/types';
-import { formatCurrency, formatDateBR, formatNumber } from '@/utils/formatters';
+import { formatCurrency, formatDateBR, formatNumber, formatSizes } from '@/utils/formatters';
 import { exportElementToPng } from '@/services/pngExportService';
 
 const props = defineProps<{

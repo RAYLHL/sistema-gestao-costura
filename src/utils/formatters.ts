@@ -32,6 +32,53 @@ export function formatDateTimeBR(isoDateTime: string | null | undefined): string
   return `${datePart} às ${timePart}`;
 }
 
+export function formatCurrencyCompact(value: number): string {
+  return new Intl.NumberFormat('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+    notation: 'compact',
+    maximumFractionDigits: 1
+  }).format(value || 0);
+}
+
+/** Converte uma data local em `YYYY-MM-DD` sem sofrer deslocamento de fuso. */
+export function formatDateToISO(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+/** Interpreta `YYYY-MM-DD` como data local (meia-noite) e valida datas inexistentes. */
+export function parseISODate(value: string | null | undefined): Date | null {
+  if (!value) return null;
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return null;
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(year, month - 1, day);
+
+  const isRealDate =
+    date.getFullYear() === year &&
+    date.getMonth() === month - 1 &&
+    date.getDate() === day;
+
+  return isRealDate ? date : null;
+}
+
+export function isValidISODate(value: string | null | undefined): boolean {
+  return parseISODate(value) !== null;
+}
+
+export function formatSizes(
+  sizes: ReadonlyArray<{ tamanho: string; quantidade: number }>
+): string {
+  if (!sizes || sizes.length === 0) return 'Sem grade';
+  return sizes.map((size) => `${size.tamanho}: ${size.quantidade}`).join(' • ');
+}
+
 export function getTodayISO(): string {
   const now = new Date();
   const offset = now.getTimezoneOffset();

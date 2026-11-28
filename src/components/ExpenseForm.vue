@@ -2,7 +2,7 @@
   <form class="app-card expense-form-card" @submit.prevent="handleSubmit" novalidate>
     <div class="form-head">
       <PlusCircle :size="20" class="accent-icon" />
-      <h2>Registrar nova despesa</h2>
+      <h2>Registrar saída</h2>
     </div>
 
     <div v-if="feedback" class="mini-banner" :class="feedbackType" role="alert">
@@ -43,13 +43,7 @@
 
       <div>
         <label for="exp-date" class="form-label">Data do gasto *</label>
-        <input
-          id="exp-date"
-          v-model="form.date"
-          type="date"
-          class="form-control"
-          :class="{ 'has-error': errors.date }"
-        />
+        <AppDateField id="exp-date" v-model="form.date" :error="errors.date" />
         <span v-if="errors.date" class="error-text">{{ errors.date }}</span>
       </div>
 
@@ -65,7 +59,7 @@
 
     <button type="submit" class="btn-accent submit-exp-btn" :disabled="submitting">
       <Save :size="18" />
-      <span>{{ submitting ? 'Registrando...' : 'Salvar Despesa' }}</span>
+      <span>{{ submitting ? 'Registrando...' : 'Registrar saída' }}</span>
     </button>
   </form>
 </template>
@@ -77,6 +71,7 @@ import { EXPENSE_CATEGORIES, validateExpenseInput } from '@/domain/expenseDomain
 import type { ExpenseInput } from '@/types';
 import { useExpenseStore } from '@/stores/useExpenseStore';
 import { formatCurrency, getTodayISO } from '@/utils/formatters';
+import AppDateField from '@/components/AppDateField.vue';
 
 const expenseStore = useExpenseStore();
 

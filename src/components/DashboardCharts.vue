@@ -1,58 +1,66 @@
 <template>
   <div class="charts-grid">
-    <!-- 1. Faturamento Mensal (Linha) -->
+    <!-- 1. Faturamento diário (Linha) -->
     <div class="app-card chart-card">
       <div class="chart-header">
         <div>
-          <h3 class="chart-title">Faturamento mensal</h3>
-          <p class="chart-subtitle">Evolução do faturamento registrado por mês (R$)</p>
+          <h3 class="chart-title">Faturamento diário</h3>
+          <p class="chart-subtitle">Faturamento registrado por dia — {{ monthLabel }}</p>
         </div>
       </div>
       <div class="chart-container">
-        <Line v-if="hasBatches" :data="revenueLineData" :options="lineOptions" />
-        <div v-else class="empty-chart">Cadastre lotes para visualizar o faturamento mensal.</div>
+        <Line v-if="hasMonthData" :data="revenueLineData" :options="lineOptions" />
+        <div v-else class="empty-chart">
+          Nenhum lote registrado em {{ monthLabel }}.
+        </div>
       </div>
     </div>
 
-    <!-- 2. Lotes por Mês (Barras) -->
+    <!-- 2. Lotes por dia (Barras) -->
     <div class="app-card chart-card">
       <div class="chart-header">
         <div>
-          <h3 class="chart-title">Lotes por mês</h3>
-          <p class="chart-subtitle">Quantidade de lotes recebidos mensalmente</p>
+          <h3 class="chart-title">Lotes registrados no mês</h3>
+          <p class="chart-subtitle">Quantidade de lotes por dia — {{ monthLabel }}</p>
         </div>
       </div>
       <div class="chart-container">
-        <Bar v-if="hasBatches" :data="batchesBarData" :options="barCountOptions" />
-        <div v-else class="empty-chart">Nenhum lote registrado até o momento.</div>
+        <Bar v-if="hasMonthData" :data="batchesBarData" :options="batchCountOptions" />
+        <div v-else class="empty-chart">
+          Nenhum lote registrado em {{ monthLabel }}.
+        </div>
       </div>
     </div>
 
-    <!-- 3. Distribuição por Categoria (Rosca) -->
+    <!-- 3. Produção por categoria (Rosca) -->
     <div class="app-card chart-card">
       <div class="chart-header">
         <div>
-          <h3 class="chart-title">Distribuição por categoria</h3>
-          <p class="chart-subtitle">Total de peças por segmento de roupa</p>
+          <h3 class="chart-title">Produção por categoria</h3>
+          <p class="chart-subtitle">Peças por categoria no mês atual</p>
         </div>
       </div>
       <div class="chart-container doughnut-wrapper">
-        <Doughnut v-if="hasBatches" :data="categoryDoughnutData" :options="doughnutOptions" />
-        <div v-else class="empty-chart">Sem peças cadastradas por categoria.</div>
+        <Doughnut v-if="hasCategoryData" :data="categoryDoughnutData" :options="doughnutOptions" />
+        <div v-else class="empty-chart">
+          Sem peças cadastradas por categoria em {{ monthLabel }}.
+        </div>
       </div>
     </div>
 
-    <!-- 4. Distribuição por Tamanho (Barras) -->
+    <!-- 4. Produção por tamanho (Barras) -->
     <div class="app-card chart-card">
       <div class="chart-header">
         <div>
-          <h3 class="chart-title">Distribuição por tamanho</h3>
-          <p class="chart-subtitle">Volume total de peças de PP a EXG</p>
+          <h3 class="chart-title">Produção por tamanho</h3>
+          <p class="chart-subtitle">Peças por tamanho no mês atual</p>
         </div>
       </div>
       <div class="chart-container">
-        <Bar v-if="hasBatches" :data="sizeBarData" :options="barCountOptions" />
-        <div v-else class="empty-chart">Sem distribuição de grade registrada.</div>
+        <Bar v-if="hasSizeData" :data="sizeBarData" :options="sizeBarOptions" />
+        <div v-else class="empty-chart">
+          Sem grade de tamanhos registrada em {{ monthLabel }}.
+        </div>
       </div>
     </div>
   </div>
@@ -72,13 +80,13 @@ import {
   CategoryScale,
   LinearScale,
   Filler,
-  type ChartOptions
+  type ChartOptions,
+  type TooltipItem
 } from 'chart.js';
 import { Line, Bar, Doughnut } from 'vue-chartjs';
 import { useBatchStore } from '@/stores/useBatchStore';
 import { useSettingsStore } from '@/stores/useSettingsStore';
-import { CLOTHING_SIZES } from '@/domain/batchDomain';
-import { formatCurrency } from '@/utils/formatters';
+import { formatCurrency, formatCurrencyCompact, formatNumber } from '@/utils/formatters';
 
 ChartJS.register(
   Title,
@@ -96,7 +104,22 @@ ChartJS.register(
 const batchStore = useBatchStore();
 const settingsStore = useSettingsStore();
 
-const hasBatches = computed(() => batchStore.batches.length > 0);
+const monthLabel = computed(() => batchStore.currentMonthLabel);
+const dayLabels = computed(() => batchStore.currentMonthDayLabels);
+
+const hasMonthData = computed(() => batchStore.currentMonthBatches.length > 0);
+
+const categoryTotals = computed(() => batchStore.currentMonthCategoryDistribution);
+const hasCategoryData = computed(
+  () =>
+    categoryTotals.value.Masculino +
+      categoryTotals.value.Feminino +
+      categoryTotals.value.Unissex >
+    0
+);
+
+const sizeData = computed(() => batchStore.currentMonthSizeDistribution);
+const hasSizeData = computed(() => sizeData.value.labels.length > 0);
 
 const textColor = computed(() => (settingsStore.theme === 'dark' ? '#a1a1aa' : '#52525b'));
 const gridColor = computed(() =>
@@ -110,84 +133,126 @@ const accentHex = computed(() => {
   return settingsStore.accentColor;
 });
 
+const accentSoft = computed(() => `${accentHex.value}26`);
+
 const revenueLineData = computed(() => ({
-  labels: batchStore.monthlySeries.labels,
+  labels: dayLabels.value,
   datasets: [
     {
       label: 'Faturamento (R$)',
-      data: batchStore.monthlySeries.revenues,
+      data: batchStore.dailyRevenueSeries,
       borderColor: accentHex.value,
-      backgroundColor: 'rgba(16, 185, 129, 0.14)',
-      borderWidth: 3,
+      backgroundColor: accentSoft.value,
+      borderWidth: 2.5,
       pointBackgroundColor: accentHex.value,
-      pointRadius: 4,
-      pointHoverRadius: 6,
-      tension: 0.32,
+      pointRadius: 2.5,
+      pointHoverRadius: 5,
+      tension: 0.3,
       fill: true
     }
   ]
 }));
 
+const dailyChartScales = computed(() => ({
+  x: {
+    ticks: {
+      color: textColor.value,
+      font: { size: 11 },
+      maxRotation: 0,
+      autoSkip: true,
+      maxTicksLimit: 10
+    },
+    grid: { display: false }
+  },
+  y: {
+    beginAtZero: true,
+    ticks: {
+      color: textColor.value,
+      font: { size: 11 },
+      callback: (value: string | number) => formatCurrencyCompact(Number(value))
+    },
+    grid: { color: gridColor.value }
+  }
+}));
+
 const lineOptions = computed<ChartOptions<'line'>>(() => ({
+  responsive: true,
+  maintainAspectRatio: false,
+  interaction: { mode: 'index', intersect: false },
+  plugins: {
+    legend: { display: false },
+    tooltip: {
+      title: (items: TooltipItem<'line'>[]) => (items.length ? `Dia ${items[0].label}` : ''),
+      callbacks: {
+        label: (ctx) => ` ${formatCurrency(Number(ctx.parsed.y || 0))}`
+      }
+    }
+  },
+  scales: dailyChartScales.value
+}));
+
+const batchesBarData = computed(() => ({
+  labels: dayLabels.value,
+  datasets: [
+    {
+      label: 'Lotes registrados',
+      data: batchStore.dailyBatchCountSeries,
+      backgroundColor: '#3b82f6',
+      borderRadius: 4,
+      maxBarThickness: 22
+    }
+  ]
+}));
+
+const countScales = computed(() => ({
+  x: {
+    ticks: {
+      color: textColor.value,
+      font: { size: 11 },
+      maxRotation: 0,
+      autoSkip: true,
+      maxTicksLimit: 10
+    },
+    grid: { display: false }
+  },
+  y: {
+    beginAtZero: true,
+    ticks: {
+      color: textColor.value,
+      font: { size: 11 },
+      precision: 0
+    },
+    grid: { color: gridColor.value }
+  }
+}));
+
+const batchCountOptions = computed<ChartOptions<'bar'>>(() => ({
+  responsive: true,
+  maintainAspectRatio: false,
+  plugins: {
+    legend: { display: false },
+    tooltip: {
+      title: (items: TooltipItem<'bar'>[]) => (items.length ? `Dia ${items[0].label}` : ''),
+      callbacks: {
+        label: (ctx) => ` ${formatNumber(Number(ctx.parsed.y || 0))} lote(s)`
+      }
+    }
+  },
+  scales: countScales.value
+}));
+
+const sizeBarOptions = computed<ChartOptions<'bar'>>(() => ({
   responsive: true,
   maintainAspectRatio: false,
   plugins: {
     legend: { display: false },
     tooltip: {
       callbacks: {
-        label: (ctx) => ` ${formatCurrency(Number(ctx.parsed.y || 0))}`
+        label: (ctx) => ` ${formatNumber(Number(ctx.parsed.y || 0))} peças`
       }
     }
   },
-  scales: {
-    x: {
-      ticks: { color: textColor.value },
-      grid: { display: false }
-    },
-    y: {
-      beginAtZero: true,
-      ticks: {
-        color: textColor.value,
-        callback: (val) => `R$ ${val}`
-      },
-      grid: { color: gridColor.value }
-    }
-  }
-}));
-
-const batchesBarData = computed(() => ({
-  labels: batchStore.monthlySeries.labels,
-  datasets: [
-    {
-      label: 'Lotes registrados',
-      data: batchStore.monthlySeries.counts,
-      backgroundColor: '#3b82f6',
-      borderRadius: 6,
-      maxBarThickness: 38
-    }
-  ]
-}));
-
-const barCountOptions = computed<ChartOptions<'bar'>>(() => ({
-  responsive: true,
-  maintainAspectRatio: false,
-  plugins: {
-    legend: { display: false }
-  },
-  scales: {
-    x: {
-      ticks: { color: textColor.value },
-      grid: { display: false }
-    },
-    y: {
-      beginAtZero: true,
-      ticks: {
-        color: textColor.value,
-        precision: 0
-      },
-      grid: { color: gridColor.value }
-    }
-  }
+  scales: countScales.value
 }));
 
 const categoryDoughnutData = computed(() => ({
@@ -195,9 +260,9 @@ const categoryDoughnutData = computed(() => ({
   datasets: [
     {
       data: [
-        batchStore.categoryDistribution.Masculino,
-        batchStore.categoryDistribution.Feminino,
-        batchStore.categoryDistribution.Unissex
+        categoryTotals.value.Masculino,
+        categoryTotals.value.Feminino,
+        categoryTotals.value.Unissex
       ],
       backgroundColor: ['#2563eb', '#e11d48', '#8b5cf6'],
       borderWidth: 0,
@@ -209,28 +274,35 @@ const categoryDoughnutData = computed(() => ({
 const doughnutOptions = computed<ChartOptions<'doughnut'>>(() => ({
   responsive: true,
   maintainAspectRatio: false,
-  cutout: '66%',
+  cutout: '62%',
   plugins: {
     legend: {
       position: 'bottom',
       labels: {
         color: textColor.value,
-        padding: 16,
-        usePointStyle: true
+        font: { size: 11 },
+        padding: 12,
+        usePointStyle: true,
+        boxWidth: 8
+      }
+    },
+    tooltip: {
+      callbacks: {
+        label: (ctx) => ` ${ctx.label}: ${formatNumber(Number(ctx.parsed || 0))} peças`
       }
     }
   }
 }));
 
 const sizeBarData = computed(() => ({
-  labels: CLOTHING_SIZES,
+  labels: sizeData.value.labels,
   datasets: [
     {
       label: 'Peças',
-      data: CLOTHING_SIZES.map((s) => batchStore.sizeDistribution[s]),
-      backgroundColor: ['#06b6d4', '#10b981', '#3b82f6', '#8b5cf6', '#f59e0b', '#f97316', '#ef4444'],
+      data: sizeData.value.values,
+      backgroundColor: '#8b5cf6',
       borderRadius: 6,
-      maxBarThickness: 36
+      maxBarThickness: 42
     }
   ]
 }));
@@ -239,7 +311,7 @@ const sizeBarData = computed(() => ({
 <style scoped>
 .charts-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
 }
 
@@ -247,6 +319,7 @@ const sizeBarData = computed(() => ({
   padding: 1.25rem;
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 
 .chart-header {
@@ -266,8 +339,14 @@ const sizeBarData = computed(() => ({
 
 .chart-container {
   position: relative;
-  height: 240px;
+  height: 250px;
   width: 100%;
+  min-width: 0;
+}
+
+.doughnut-wrapper .chart-container,
+.chart-container.doughnut-wrapper {
+  height: 285px;
 }
 
 .empty-chart {
@@ -285,12 +364,17 @@ const sizeBarData = computed(() => ({
 
 @media (min-width: 900px) {
   .charts-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1.25rem;
   }
 
   .chart-container {
     height: 265px;
+  }
+
+  .doughnut-wrapper .chart-container,
+  .chart-container.doughnut-wrapper {
+    height: 300px;
   }
 }
 </style>

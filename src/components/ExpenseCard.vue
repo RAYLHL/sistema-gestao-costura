@@ -102,8 +102,8 @@ defineEmits<{
 }
 
 .del-btn {
-  width: 34px;
-  height: 34px;
+  width: 40px;
+  height: 40px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-color);
   background-color: var(--bg-surface-subtle);

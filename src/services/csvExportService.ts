@@ -1,5 +1,5 @@
 import type { Batch } from '@/types';
-import { formatDateBR, formatDateTimeBR } from '@/utils/formatters';
+import { formatDateBR, formatDateTimeBR, formatSizes } from '@/utils/formatters';
 
 export function exportBatchesToCSV(batches: Batch[]): void {
   const headers = [
@@ -10,13 +10,7 @@ export function exportBatchesToCSV(batches: Batch[]): void {
     'Início da Produção',
     'Conclusão da Produção',
     'Categoria',
-    'PP',
-    'P',
-    'M',
-    'G',
-    'GG',
-    'XG',
-    'EXG',
+    'Grade (tamanho: peças)',
     'Total de Peças',
     'Valor por Peça (R$)',
     'Valor Total (R$)'
@@ -30,20 +24,14 @@ export function exportBatchesToCSV(batches: Batch[]): void {
     formatDateTimeBR(b.startedAt),
     b.completedAt ? formatDateTimeBR(b.completedAt) : '-',
     b.category,
-    b.sizes.PP,
-    b.sizes.P,
-    b.sizes.M,
-    b.sizes.G,
-    b.sizes.GG,
-    b.sizes.XG,
-    b.sizes.EXG,
+    `"${formatSizes(b.sizes)}"`,
     b.totalPieces,
     b.unitPrice.toFixed(2).replace('.', ','),
     b.totalValue.toFixed(2).replace('.', ',')
   ]);
 
   const csvContent =
-    '' + [headers.join(';'), ...rows.map((r) => r.join(';'))].join('');
+    '\uFEFF' + [headers.join(';'), ...rows.map((r) => r.join(';'))].join('\n');
 
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);

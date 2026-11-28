@@ -37,7 +37,13 @@ class LocalStorageBatchRepository implements IBatchRepository {
 
       let needsMigrationSave = false;
       const normalized = parsed.map((item) => {
-        if (!item.status || !item.startedAt || item.completedAt === undefined) {
+        // Migra status/datas legadas e a grade fixa (objeto) para BatchSize[]
+        if (
+          !item.status ||
+          !item.startedAt ||
+          item.completedAt === undefined ||
+          !Array.isArray(item.sizes)
+        ) {
           needsMigrationSave = true;
         }
         return normalizeLegacyBatch(item);
@@ -130,8 +136,8 @@ class LocalStorageExpenseRepository implements IExpenseRepository {
 
 class LocalStorageSettingsRepository implements ISettingsRepository {
   private readonly defaultSettings: AppSettings = {
-    theme: 'light',
-    accentColor: '#10b981'
+    theme: 'dark',
+    accentColor: '#7c3aed'
   };
 
   get(): AppSettings {

@@ -1,32 +1,70 @@
 import type {
   Batch,
   BatchInput,
+  BatchSize,
   ClothingCategory,
-  ClothingSize,
-  SizeQuantities,
   ValidationResult
 } from '@/types';
+import { isValidISODate } from '@/utils/formatters';
 
-export const CLOTHING_SIZES: ClothingSize[] = ['PP', 'P', 'M', 'G', 'GG', 'XG', 'EXG'];
+/**
+ * Tamanhos legados (versões anteriores salvavam um objeto com estas chaves).
+ * Usado apenas na migração — a grade atual é 100% dinâmica.
+ */
+export const LEGACY_CLOTHING_SIZES = ['PP', 'P', 'M', 'G', 'GG', 'XG', 'EXG'] as const;
 
 export const CLOTHING_CATEGORIES: ClothingCategory[] = ['Masculino', 'Feminino', 'Unissex'];
 
-export function createEmptySizes(): SizeQuantities {
-  return {
-    PP: 0,
-    P: 0,
-    M: 0,
-    G: 0,
-    GG: 0,
-    XG: 0,
-    EXG: 0
-  };
+export function normalizeSizeLabel(value: unknown): string {
+  return String(value ?? '').trim().replace(/\s+/g, ' ');
 }
 
-export function calculateTotalPieces(sizes: SizeQuantities): number {
-  return CLOTHING_SIZES.reduce((acc, size) => {
-    const qty = Number(sizes[size]) || 0;
-    return acc + Math.max(0, Math.floor(qty));
+/**
+ * Converte qualquer formato de grade (array novo ou objeto legado) em BatchSize[].
+ * Ignora tamanhos vazios, quantidades inválidas e mescla duplicidades.
+ */
+export function normalizeSizes(value: unknown): BatchSize[] {
+  const result: BatchSize[] = [];
+
+  const pushSize = (rawLabel: unknown, rawQuantity: unknown) => {
+    const tamanho = normalizeSizeLabel(rawLabel);
+    const quantidade = Math.floor(Number(rawQuantity));
+    if (!tamanho || !Number.isFinite(quantidade) || quantidade <= 0) return;
+
+    const existing = result.find(
+      (item) => item.tamanho.toLowerCase() === tamanho.toLowerCase()
+    );
+
+    if (existing) {
+      existing.quantidade += quantidade;
+    } else {
+      result.push({ tamanho, quantidade });
+    }
+  };
+
+  if (Array.isArray(value)) {
+    value.forEach((item) => {
+      if (!item || typeof item !== 'object') return;
+      const entry = item as Partial<BatchSize>;
+      pushSize(entry.tamanho, entry.quantidade);
+    });
+    return result;
+  }
+
+  if (value && typeof value === 'object') {
+    const legacy = value as Record<string, unknown>;
+    for (const size of LEGACY_CLOTHING_SIZES) {
+      pushSize(size, legacy[size]);
+    }
+  }
+
+  return result;
+}
+
+export function calculateTotalPieces(sizes: readonly BatchSize[]): number {
+  return sizes.reduce((sum, size) => {
+    const qty = Math.floor(Number(size.quantidade));
+    return Number.isFinite(qty) && qty > 0 ? sum + qty : sum;
   }, 0);
 }
 
@@ -45,6 +83,8 @@ export function validateBatchInput(input: BatchInput): ValidationResult {
 
   if (!input.receivedDate) {
     errors.receivedDate = 'A data de recebimento é obrigatória.';
+  } else if (!isValidISODate(input.receivedDate)) {
+    errors.receivedDate = 'Informe uma data válida no formato DD/MM/AAAA.';
   }
 
   if (!CLOTHING_CATEGORIES.includes(input.category)) {
@@ -59,22 +99,38 @@ export function validateBatchInput(input: BatchInput): ValidationResult {
     errors.unitPrice = 'O valor por peça deve ser maior que zero.';
   }
 
-  let hasNegativeSize = false;
-  for (const size of CLOTHING_SIZES) {
-    const val = Number(input.sizes[size]);
-    if (val < 0 || Number.isNaN(val)) {
-      hasNegativeSize = true;
+  const sizes = Array.isArray(input.sizes) ? input.sizes : [];
+  const seen = new Set<string>();
+  let sizesError = '';
+
+  for (const size of sizes) {
+    const label = normalizeSizeLabel(size.tamanho);
+    const quantity = Number(size.quantidade);
+
+    if (!label) {
+      sizesError = 'Preencha a identificação de todos os tamanhos.';
       break;
     }
+
+    if (!Number.isFinite(quantity) || quantity <= 0 || !Number.isInteger(quantity)) {
+      sizesError = 'As quantidades devem ser números inteiros maiores que zero.';
+      break;
+    }
+
+    const key = label.toLowerCase();
+    if (seen.has(key)) {
+      sizesError = `O tamanho "${label}" está duplicado. Edite a quantidade existente.`;
+      break;
+    }
+    seen.add(key);
   }
 
-  if (hasNegativeSize) {
-    errors.sizes = 'As quantidades por tamanho não podem ser negativas.';
-  } else {
-    const totalPieces = calculateTotalPieces(input.sizes);
-    if (totalPieces <= 0) {
-      errors.sizes = 'Informe pelo menos 1 peça em algum dos tamanhos.';
-    }
+  if (!sizesError && calculateTotalPieces(sizes) <= 0) {
+    sizesError = 'Cadastre pelo menos um tamanho com quantidade de peças.';
+  }
+
+  if (sizesError) {
+    errors.sizes = sizesError;
   }
 
   return {
@@ -84,11 +140,7 @@ export function validateBatchInput(input: BatchInput): ValidationResult {
 }
 
 export function createBatchEntity(input: BatchInput): Batch {
-  const normalizedSizes = createEmptySizes();
-  for (const size of CLOTHING_SIZES) {
-    normalizedSizes[size] = Math.max(0, Math.floor(Number(input.sizes[size]) || 0));
-  }
-
+  const normalizedSizes = normalizeSizes(input.sizes);
   const totalPieces = calculateTotalPieces(normalizedSizes);
   const unitPrice = Number(Number(input.unitPrice).toFixed(2));
   const totalValue = calculateTotalValue(totalPieces, unitPrice);
@@ -123,21 +175,18 @@ export function completeBatchEntity(batch: Batch): Batch {
 }
 
 /**
- * Migra registros legados armazenados antes da introdução de status, startedAt e completedAt.
- * Preserva todos os dados originais e não inventa datas de conclusão fictícias.
+ * Migra registros legados (grade fixa PP..EXG, sem status/startedAt/completedAt)
+ * preservando todos os dados e sem inventar datas fictícias.
  */
 export function normalizeLegacyBatch(raw: Partial<Batch> & Record<string, unknown>): Batch {
-  const normalizedSizes = createEmptySizes();
-  const rawSizes = (raw.sizes || {}) as Partial<SizeQuantities>;
-  for (const size of CLOTHING_SIZES) {
-    normalizedSizes[size] = Math.max(0, Math.floor(Number(rawSizes[size]) || 0));
-  }
+  const sizes = normalizeSizes(raw.sizes);
 
-  const totalPieces =
+  const fallbackPieces =
     typeof raw.totalPieces === 'number' && raw.totalPieces > 0
-      ? raw.totalPieces
-      : calculateTotalPieces(normalizedSizes);
+      ? Math.floor(raw.totalPieces)
+      : 0;
 
+  const totalPieces = calculateTotalPieces(sizes) || fallbackPieces;
   const unitPrice = Number(Number(raw.unitPrice || 0).toFixed(2));
   const totalValue =
     typeof raw.totalValue === 'number'
@@ -171,7 +220,7 @@ export function normalizeLegacyBatch(raw: Partial<Batch> & Record<string, unknow
         ? raw.category
         : 'Unissex',
     unitPrice,
-    sizes: normalizedSizes,
+    sizes,
     totalPieces,
     totalValue,
     createdAt

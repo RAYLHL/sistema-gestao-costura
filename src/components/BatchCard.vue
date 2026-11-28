@@ -44,17 +44,13 @@
       </button>
     </div>
 
-    <div class="sizes-strip">
-      <div
-        v-for="size in CLOTHING_SIZES"
-        :key="size"
-        class="size-chip"
-        :class="{ 'is-zero': batch.sizes[size] === 0 }"
-      >
-        <span class="size-label">{{ size }}</span>
-        <span class="size-qty">{{ batch.sizes[size] }}</span>
+    <div v-if="visibleSizes.length > 0" class="sizes-strip">
+      <div v-for="size in visibleSizes" :key="size.tamanho" class="size-chip">
+        <span class="size-label">{{ size.tamanho }}</span>
+        <span class="size-qty">{{ formatNumber(size.quantidade) }}</span>
       </div>
     </div>
+    <p v-else class="sizes-empty">Grade não informada neste lote.</p>
 
     <div class="batch-footer">
       <div class="metric-item">
@@ -85,7 +81,6 @@
 import { computed } from 'vue';
 import { Calendar, Trash2, CheckCircle2, Clock } from 'lucide-vue-next';
 import type { Batch } from '@/types';
-import { CLOTHING_SIZES } from '@/domain/batchDomain';
 import { formatCurrency, formatDateTimeBR, formatNumber } from '@/utils/formatters';
 
 const props = withDefaults(
@@ -115,6 +110,10 @@ const categoryClass = computed(() => {
       return 'badge-unissex';
   }
 });
+
+const visibleSizes = computed(() =>
+  (props.batch.sizes || []).filter((size) => Number(size.quantidade) > 0)
+);
 </script>
 
 <style scoped>
@@ -170,8 +169,8 @@ html.dark-theme .batch-date.completed-text {
 }
 
 .delete-icon-btn {
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-color);
   background-color: var(--bg-surface-subtle);
@@ -191,28 +190,26 @@ html.dark-theme .batch-date.completed-text {
 }
 
 .sizes-strip {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 0.35rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
 }
 
 .size-chip {
   background-color: var(--bg-surface-subtle);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-sm);
-  padding: 0.4rem 0.2rem;
+  padding: 0.4rem 0.55rem;
+  min-width: 54px;
   text-align: center;
   display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-}
-
-.size-chip.is-zero {
-  opacity: 0.45;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.35rem;
 }
 
 .size-label {
-  font-size: 0.68rem;
+  font-size: 0.72rem;
   font-weight: 700;
   color: var(--text-secondary);
 }
@@ -221,6 +218,12 @@ html.dark-theme .batch-date.completed-text {
   font-size: 0.85rem;
   font-weight: 700;
   color: var(--text-primary);
+}
+
+.sizes-empty {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  font-style: italic;
 }
 
 .batch-footer {

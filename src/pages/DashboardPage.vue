@@ -3,7 +3,7 @@
     <div class="header-flex">
       <div class="page-header" style="margin-bottom: 0">
         <h1 class="page-title">Dashboard</h1>
-        <p class="page-subtitle">Visão geral da produção, faturamento registrado e despesas</p>
+        <p class="page-subtitle">Produção, faturamento e despesas do mês atual</p>
       </div>
       <div class="header-actions">
         <RouterLink to="/saidas" class="btn-secondary">
@@ -17,79 +17,51 @@
       </div>
     </div>
 
-    <!-- Seção Consolidada: Resumo Financeiro -->
-    <section class="app-card financial-summary-section" aria-label="Resumo financeiro consolidado">
+    <!-- Resumo Financeiro -->
+    <section class="app-card financial-summary-section" aria-label="Resumo financeiro">
       <div class="fin-head">
         <div>
           <h2 class="section-title">Resumo Financeiro</h2>
-          <p class="section-subtitle">
-            Comparativo entre faturamento registrado dos lotes e saídas de caixa
-          </p>
+          <p class="section-subtitle">Faturamento registrado dos lotes e saídas de caixa</p>
         </div>
-        <span class="fin-formula-tag">Saldo = Faturamento registrado − Despesas</span>
+        <span class="fin-formula-tag">Saldo do mês = Faturamento − Despesas</span>
       </div>
 
-      <div class="fin-columns">
-        <!-- Bloco Acumulado -->
-        <div class="fin-group">
-          <h3 class="fin-group-title">Acumulado Geral</h3>
-          <div class="fin-cards-row">
-            <div class="fin-box">
-              <span class="fin-label">Faturamento registrado</span>
-              <strong class="fin-val positive">{{ formatCurrency(batchStore.totalRevenue) }}</strong>
-            </div>
-            <div class="fin-box">
-              <span class="fin-label">Despesas acumuladas</span>
-              <strong class="fin-val negative">
-                {{ formatCurrency(expenseStore.totalExpensesAccumulated) }}
-              </strong>
-            </div>
-            <div class="fin-box balance" :class="accumulatedBalance >= 0 ? 'pos' : 'neg'">
-              <span class="fin-label">Saldo acumulado</span>
-              <strong class="fin-val" :class="accumulatedBalance >= 0 ? 'positive' : 'negative'">
-                {{ formatCurrency(accumulatedBalance) }}
-              </strong>
-            </div>
-          </div>
+      <div class="fin-cards-row">
+        <div class="fin-box accumulated">
+          <span class="fin-label">Faturamento acumulado</span>
+          <strong class="fin-val positive">{{ formatCurrency(batchStore.totalRevenue) }}</strong>
+          <span class="fin-note">Todos os lotes registrados</span>
         </div>
 
-        <!-- Bloco Mês Atual -->
-        <div class="fin-group">
-          <h3 class="fin-group-title">Mês Atual ({{ currentMonthLabel }})</h3>
-          <div class="fin-cards-row">
-            <div class="fin-box">
-              <span class="fin-label">Faturamento registrado</span>
-              <strong class="fin-val positive">
-                {{ formatCurrency(batchStore.currentMonthRevenue) }}
-              </strong>
-            </div>
-            <div class="fin-box">
-              <span class="fin-label">Despesas do mês</span>
-              <strong class="fin-val negative">
-                {{ formatCurrency(expenseStore.currentMonthExpenses) }}
-              </strong>
-            </div>
-            <div class="fin-box balance" :class="monthlyBalance >= 0 ? 'pos' : 'neg'">
-              <span class="fin-label">Saldo do mês</span>
-              <strong class="fin-val" :class="monthlyBalance >= 0 ? 'positive' : 'negative'">
-                {{ formatCurrency(monthlyBalance) }}
-              </strong>
-            </div>
-          </div>
+        <div class="fin-box">
+          <span class="fin-label">Faturamento do mês</span>
+          <strong class="fin-val positive">
+            {{ formatCurrency(batchStore.currentMonthRevenue) }}
+          </strong>
+          <span class="fin-note">{{ currentMonthLabel }}</span>
+        </div>
+
+        <div class="fin-box">
+          <span class="fin-label">Despesas do mês</span>
+          <strong class="fin-val negative">
+            {{ formatCurrency(expenseStore.currentMonthExpenses) }}
+          </strong>
+          <span class="fin-note">{{ currentMonthLabel }}</span>
+        </div>
+
+        <div class="fin-box balance" :class="monthlyBalance >= 0 ? 'pos' : 'neg'">
+          <span class="fin-label">Saldo do mês</span>
+          <strong class="fin-val" :class="monthlyBalance >= 0 ? 'positive' : 'negative'">
+            {{ formatCurrency(monthlyBalance) }}
+          </strong>
+          <span class="fin-note">{{ currentMonthLabel }}</span>
         </div>
       </div>
     </section>
 
-    <!-- Cards de Indicadores de Produção (KPIs) -->
+    <!-- Indicadores de produção -->
     <section class="kpi-grid" aria-label="Indicadores de produção">
-      <KpiCard
-        label="Faturamento registrado"
-        :value="formatCurrency(batchStore.totalRevenue)"
-        subtitle="Valor total dos lotes cadastrados"
-        :icon="Wallet"
-        icon-bg="rgba(16, 185, 129, 0.14)"
-        icon-color="#10b981"
-      />
       <KpiCard
         label="Lotes em andamento"
         :value="formatNumber(batchStore.inProgressBatchesCount)"
@@ -101,7 +73,7 @@
       <KpiCard
         label="Lotes registrados"
         :value="formatNumber(batchStore.totalBatchesCount)"
-        subtitle="Total de entradas"
+        :subtitle="`${formatNumber(batchStore.currentMonthBatchCount)} neste mês`"
         :icon="Layers"
         icon-bg="rgba(124, 58, 237, 0.14)"
         icon-color="#7c3aed"
@@ -109,15 +81,15 @@
       <KpiCard
         label="Peças cadastradas"
         :value="formatNumber(batchStore.totalPiecesCount)"
-        subtitle="Produção total em unidades"
+        :subtitle="`${formatNumber(batchStore.currentMonthPieces)} neste mês`"
         :icon="Shirt"
         icon-bg="rgba(37, 99, 235, 0.14)"
         icon-color="#2563eb"
       />
     </section>
 
-    <!-- Gráficos -->
-    <section class="section-block" aria-label="Gráficos de produção">
+    <!-- Gráficos (somente mês atual) -->
+    <section class="section-block" aria-label="Gráficos do mês atual">
       <DashboardCharts />
     </section>
 
@@ -171,7 +143,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import {
-  Wallet,
   Clock,
   Layers,
   Shirt,
@@ -183,7 +154,7 @@ import {
 import type { Batch } from '@/types';
 import { useBatchStore } from '@/stores/useBatchStore';
 import { useExpenseStore } from '@/stores/useExpenseStore';
-import { formatCurrency, formatNumber, getMonthFullName } from '@/utils/formatters';
+import { formatCurrency, formatNumber } from '@/utils/formatters';
 import KpiCard from '@/components/KpiCard.vue';
 import DashboardCharts from '@/components/DashboardCharts.vue';
 import BatchCard from '@/components/BatchCard.vue';
@@ -194,14 +165,7 @@ const expenseStore = useExpenseStore();
 
 const batchToComplete = ref<Batch | null>(null);
 
-const currentMonthLabel = computed(() => {
-  const now = new Date();
-  return `${getMonthFullName(now.getMonth() + 1)} de ${now.getFullYear()}`;
-});
-
-const accumulatedBalance = computed(() =>
-  Number((batchStore.totalRevenue - expenseStore.totalExpensesAccumulated).toFixed(2))
-);
+const currentMonthLabel = computed(() => batchStore.currentMonthLabel);
 
 const monthlyBalance = computed(() =>
   Number((batchStore.currentMonthRevenue - expenseStore.currentMonthExpenses).toFixed(2))
@@ -237,7 +201,11 @@ async function confirmCompleteBatch() {
   gap: 0.6rem;
 }
 
-/* Resumo Financeiro Consolidado */
+.header-actions > * {
+  flex: 1 1 auto;
+}
+
+/* Resumo Financeiro */
 .financial-summary-section {
   padding: 1.25rem;
   display: flex;
@@ -263,40 +231,26 @@ async function confirmCompleteBatch() {
   border-radius: 999px;
 }
 
-.fin-columns {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 1.15rem;
-}
-
-.fin-group {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-}
-
-.fin-group-title {
-  font-size: 0.82rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--text-secondary);
-}
-
 .fin-cards-row {
   display: grid;
-  grid-template-columns: 1fr;
-  gap: 0.6rem;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 0.65rem;
 }
 
 .fin-box {
   background-color: var(--bg-surface-subtle);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
-  padding: 0.8rem 0.9rem;
+  padding: 0.85rem 0.95rem;
   display: flex;
   flex-direction: column;
   gap: 0.2rem;
+  min-width: 0;
+}
+
+.fin-box.accumulated {
+  border-color: rgba(var(--accent-rgb), 0.35);
+  background-color: rgba(var(--accent-rgb), 0.07);
 }
 
 .fin-box.balance.pos {
@@ -316,9 +270,10 @@ async function confirmCompleteBatch() {
 }
 
 .fin-val {
-  font-size: 1.05rem;
+  font-size: 1.15rem;
   font-weight: 800;
   color: var(--text-primary);
+  word-break: break-word;
 }
 
 .fin-val.positive {
@@ -333,9 +288,14 @@ html.dark-theme .fin-val.positive {
   color: #ef4444;
 }
 
+.fin-note {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
   gap: 0.75rem;
 }
 
@@ -380,7 +340,7 @@ html.dark-theme .fin-val.positive {
 
 .recent-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.85rem;
 }
 
@@ -416,23 +376,14 @@ html.dark-theme .fin-val.positive {
     justify-content: space-between;
   }
 
-  .fin-cards-row {
-    grid-template-columns: repeat(3, 1fr);
+  .header-actions > * {
+    flex: 0 0 auto;
   }
 }
 
 @media (min-width: 960px) {
-  .fin-columns {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .kpi-grid {
-    grid-template-columns: repeat(4, 1fr);
-    gap: 1rem;
-  }
-
   .recent-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1rem;
   }
 }

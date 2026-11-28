@@ -1,9 +1,17 @@
 import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
-import type { Batch, BatchInput, ClothingCategory, ClothingSize } from '@/types';
-import { CLOTHING_SIZES, completeBatchEntity, createBatchEntity } from '@/domain/batchDomain';
+import type { Batch, BatchInput } from '@/types';
+import { completeBatchEntity, createBatchEntity } from '@/domain/batchDomain';
+import {
+  buildCategoryDistribution,
+  buildDailyBatchCounts,
+  buildDailyRevenue,
+  buildSizeDistribution,
+  getBatchesOfMonth,
+  getDayLabels,
+  getMonthContext
+} from '@/domain/dashboardDomain';
 import { batchRepository } from '@/services/storageService';
-import { getMonthShortLabel } from '@/utils/formatters';
 
 export const useBatchStore = defineStore('batches', () => {
   const batches = ref<Batch[]>([]);
@@ -52,7 +60,9 @@ export const useBatchStore = defineStore('batches', () => {
     batches.value = [];
   }
 
-  // Indicadores Gerais
+  const currentMonth = computed(() => getMonthContext());
+
+  // Indicadores acumulados
   const totalRevenue = computed(() =>
     batches.value.reduce((sum, item) => sum + item.totalValue, 0)
   );
@@ -71,16 +81,39 @@ export const useBatchStore = defineStore('batches', () => {
     batches.value.reduce((sum, item) => sum + item.totalPieces, 0)
   );
 
-  const currentMonthRevenue = computed(() => {
-    const now = new Date();
-    const currentYear = now.getFullYear();
-    const currentMonth = String(now.getMonth() + 1).padStart(2, '0');
-    const prefix = `${currentYear}-${currentMonth}`;
+  // Indicadores do mês atual
+  const currentMonthBatches = computed(() =>
+    getBatchesOfMonth(batches.value, currentMonth.value)
+  );
 
-    return batches.value
-      .filter((item) => item.receivedDate.startsWith(prefix))
-      .reduce((sum, item) => sum + item.totalValue, 0);
-  });
+  const currentMonthRevenue = computed(() =>
+    currentMonthBatches.value.reduce((sum, item) => sum + item.totalValue, 0)
+  );
+
+  const currentMonthBatchCount = computed(() => currentMonthBatches.value.length);
+
+  const currentMonthPieces = computed(() =>
+    currentMonthBatches.value.reduce((sum, item) => sum + item.totalPieces, 0)
+  );
+
+  const currentMonthLabel = computed(() => currentMonth.value.label);
+  const currentMonthDayLabels = computed(() => getDayLabels(currentMonth.value.days));
+
+  const dailyRevenueSeries = computed(() =>
+    buildDailyRevenue(currentMonthBatches.value, currentMonth.value)
+  );
+
+  const dailyBatchCountSeries = computed(() =>
+    buildDailyBatchCounts(currentMonthBatches.value, currentMonth.value)
+  );
+
+  const currentMonthCategoryDistribution = computed(() =>
+    buildCategoryDistribution(currentMonthBatches.value)
+  );
+
+  const currentMonthSizeDistribution = computed(() =>
+    buildSizeDistribution(currentMonthBatches.value)
+  );
 
   // Últimos 5 lotes cadastrados
   const recentBatches = computed(() => batches.value.slice(0, 5));
@@ -93,71 +126,6 @@ export const useBatchStore = defineStore('batches', () => {
       if (!Number.isNaN(y)) years.add(y);
     });
     return Array.from(years).sort((a, b) => b - a);
-  });
-
-  // Dados agregados por mês
-  const monthlySeries = computed(() => {
-    const map = new Map<string, { label: string; revenue: number; count: number }>();
-
-    const sortedAsc = [...batches.value].sort((a, b) =>
-      a.receivedDate.localeCompare(b.receivedDate)
-    );
-
-    sortedAsc.forEach((batch) => {
-      const [yearStr, monthStr] = batch.receivedDate.split('-');
-      if (!yearStr || !monthStr) return;
-      const key = `${yearStr}-${monthStr}`;
-      const monthIdx = Number(monthStr) - 1;
-      const label = `${getMonthShortLabel(monthIdx)}/${yearStr.slice(2)}`;
-
-      const existing = map.get(key) || { label, revenue: 0, count: 0 };
-      existing.revenue = Number((existing.revenue + batch.totalValue).toFixed(2));
-      existing.count += 1;
-      map.set(key, existing);
-    });
-
-    const entries = Array.from(map.values());
-    return {
-      labels: entries.map((e) => e.label),
-      revenues: entries.map((e) => e.revenue),
-      counts: entries.map((e) => e.count)
-    };
-  });
-
-  // Distribuição de peças por categoria
-  const categoryDistribution = computed(() => {
-    const totals: Record<ClothingCategory, number> = {
-      Masculino: 0,
-      Feminino: 0,
-      Unissex: 0
-    };
-
-    batches.value.forEach((batch) => {
-      totals[batch.category] = (totals[batch.category] || 0) + batch.totalPieces;
-    });
-
-    return totals;
-  });
-
-  // Distribuição total de peças por tamanho
-  const sizeDistribution = computed(() => {
-    const totals: Record<ClothingSize, number> = {
-      PP: 0,
-      P: 0,
-      M: 0,
-      G: 0,
-      GG: 0,
-      XG: 0,
-      EXG: 0
-    };
-
-    batches.value.forEach((batch) => {
-      CLOTHING_SIZES.forEach((size) => {
-        totals[size] += batch.sizes[size] || 0;
-      });
-    });
-
-    return totals;
   });
 
   return {
@@ -173,11 +141,17 @@ export const useBatchStore = defineStore('batches', () => {
     inProgressBatchesCount,
     completedBatchesCount,
     totalPiecesCount,
+    currentMonthBatches,
     currentMonthRevenue,
+    currentMonthBatchCount,
+    currentMonthPieces,
+    currentMonthLabel,
+    currentMonthDayLabels,
+    dailyRevenueSeries,
+    dailyBatchCountSeries,
+    currentMonthCategoryDistribution,
+    currentMonthSizeDistribution,
     recentBatches,
-    availableYears,
-    monthlySeries,
-    categoryDistribution,
-    sizeDistribution
+    availableYears
   };
 });

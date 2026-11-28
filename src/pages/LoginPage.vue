@@ -13,7 +13,6 @@
         <AlertCircle :size="18" />
         <span>{{ authStore.errorMessage }}</span>
       </div>
-
       <form class="login-form" @submit.prevent="handleLogin">
         <div>
           <label for="login-user" class="form-label">Usuário</label>
@@ -59,10 +58,9 @@
         </button>
       </form>
 
-      <div class="login-hint">
-        <span>Acesso inicial MVP:</span>
-        <code>admin</code> / <code>admin123</code>
-      </div>
+      <p class="login-note">
+        Acesso restrito.
+      </p>
     </div>
   </div>
 </template>
@@ -72,11 +70,12 @@ import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { Scissors, Eye, EyeOff, LogIn, AlertCircle, Loader2 } from 'lucide-vue-next';
 import { useAuthStore } from '@/stores/useAuthStore';
+import { AUTH_DEFAULT_USERNAME } from '@/services/authService';
 
 const router = useRouter();
 const authStore = useAuthStore();
 
-const username = ref('');
+const username = ref(AUTH_DEFAULT_USERNAME);
 const password = ref('');
 const showPassword = ref(false);
 
@@ -204,24 +203,21 @@ html.dark-theme .login-logo {
   }
 }
 
-.login-hint {
+.login-note {
   text-align: center;
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   color: var(--text-muted);
   padding-top: 0.75rem;
   border-top: 1px solid var(--border-color);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.35rem;
+  line-height: 1.6;
 }
 
-.login-hint code {
+.login-note code {
   background-color: var(--bg-surface-subtle);
   border: 1px solid var(--border-color);
-  padding: 0.1rem 0.4rem;
+  padding: 0.05rem 0.35rem;
   border-radius: 5px;
-  color: var(--text-primary);
+  color: var(--text-secondary);
   font-weight: 600;
 }
 </style>

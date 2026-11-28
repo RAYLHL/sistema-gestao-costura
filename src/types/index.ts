@@ -1,8 +1,13 @@
 export type ClothingCategory = 'Masculino' | 'Feminino' | 'Unissex';
 
-export type ClothingSize = 'PP' | 'P' | 'M' | 'G' | 'GG' | 'XG' | 'EXG';
-
-export type SizeQuantities = Record<ClothingSize, number>;
+/**
+ * Grade dinâmica de tamanhos: qualquer identificação textual
+ * (numérica, alfabética, infantil etc.) com sua quantidade de peças.
+ */
+export interface BatchSize {
+  tamanho: string;
+  quantidade: number;
+}
 
 export type BatchStatus = 'IN_PROGRESS' | 'COMPLETED';
 
@@ -15,7 +20,7 @@ export interface Batch {
   status: BatchStatus;
   category: ClothingCategory;
   unitPrice: number;
-  sizes: SizeQuantities;
+  sizes: BatchSize[];
   totalPieces: number;
   totalValue: number;
   createdAt: string;
@@ -26,7 +31,7 @@ export interface BatchInput {
   receivedDate: string;
   category: ClothingCategory;
   unitPrice: number;
-  sizes: SizeQuantities;
+  sizes: BatchSize[];
 }
 
 export type ExpenseCategory = 'Tecidos' | 'Linhas' | 'Aviamentos' | 'Manutenção' | 'Outros';

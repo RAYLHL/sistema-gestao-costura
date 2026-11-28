@@ -2,7 +2,7 @@
   <div class="register-page">
     <div class="page-header">
       <h1 class="page-title">Registrar Lote</h1>
-      <p class="page-subtitle">Cadastre a entrada de peças, grade de tamanhos e valor unitário</p>
+      <p class="page-subtitle">Cadastre a entrada de peças, a grade de tamanhos e o valor unitário</p>
     </div>
 
     <div v-if="feedbackMessage" class="feedback-banner" :class="feedbackType" role="alert">
@@ -32,12 +32,10 @@
 
             <div class="field-group">
               <label for="batch-date" class="form-label">Data de recebimento *</label>
-              <input
+              <AppDateField
                 id="batch-date"
                 v-model="form.receivedDate"
-                type="date"
-                class="form-control"
-                :class="{ 'has-error': errors.receivedDate }"
+                :error="errors.receivedDate"
               />
               <span v-if="errors.receivedDate" class="error-text">{{ errors.receivedDate }}</span>
             </div>
@@ -80,27 +78,17 @@
         <div class="form-section">
           <div class="size-header">
             <h2 class="form-section-title">2. Quantidade por tamanho</h2>
-            <button type="button" class="clear-sizes-btn" @click="resetSizes">
+            <button
+              type="button"
+              class="clear-sizes-btn"
+              :disabled="form.sizes.length === 0"
+              @click="resetSizes"
+            >
               Zerar grade
             </button>
           </div>
 
-          <div class="sizes-input-grid">
-            <div v-for="size in CLOTHING_SIZES" :key="size" class="size-input-box">
-              <label :for="`size-${size}`" class="size-box-label">{{ size }}</label>
-              <input
-                :id="`size-${size}`"
-                v-model.number="form.sizes[size]"
-                type="number"
-                min="0"
-                step="1"
-                inputmode="numeric"
-                class="form-control size-number-input"
-                @focus="($event.target as HTMLInputElement).select()"
-              />
-            </div>
-          </div>
-          <span v-if="errors.sizes" class="error-text">{{ errors.sizes }}</span>
+          <SizeGridEditor v-model="form.sizes" :error="errors.sizes" />
         </div>
 
         <div class="form-actions">
@@ -134,6 +122,10 @@
             <span>Data</span>
             <strong>{{ formatDateBR(form.receivedDate) }}</strong>
           </div>
+          <div class="summary-row">
+            <span>Tamanhos</span>
+            <strong>{{ form.sizes.length }} cadastrado(s)</strong>
+          </div>
         </div>
 
         <div class="divider"></div>
@@ -164,15 +156,15 @@ import { computed, reactive, ref } from 'vue';
 import { Save, Calculator, CheckCircle2, AlertCircle } from 'lucide-vue-next';
 import {
   CLOTHING_CATEGORIES,
-  CLOTHING_SIZES,
   calculateTotalPieces,
   calculateTotalValue,
-  createEmptySizes,
   validateBatchInput
 } from '@/domain/batchDomain';
 import type { BatchInput } from '@/types';
 import { useBatchStore } from '@/stores/useBatchStore';
 import { formatCurrency, formatDateBR, formatNumber, getTodayISO } from '@/utils/formatters';
+import AppDateField from '@/components/AppDateField.vue';
+import SizeGridEditor from '@/components/SizeGridEditor.vue';
 
 const batchStore = useBatchStore();
 
@@ -181,7 +173,7 @@ const form = reactive<BatchInput>({
   receivedDate: getTodayISO(),
   category: 'Unissex',
   unitPrice: 0,
-  sizes: createEmptySizes()
+  sizes: []
 });
 
 const errors = ref<Record<string, string>>({});
@@ -194,7 +186,7 @@ const safeUnitPrice = computed(() => Math.max(0, Number(form.unitPrice) || 0));
 const totalValue = computed(() => calculateTotalValue(totalPieces.value, safeUnitPrice.value));
 
 function resetSizes() {
-  form.sizes = createEmptySizes();
+  form.sizes = [];
 }
 
 function resetForm() {
@@ -202,7 +194,7 @@ function resetForm() {
   form.receivedDate = getTodayISO();
   form.category = 'Unissex';
   form.unitPrice = 0;
-  form.sizes = createEmptySizes();
+  form.sizes = [];
   errors.value = {};
 }
 
@@ -267,7 +259,7 @@ html.dark-theme .feedback-banner.success {
 
 .register-layout {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
   align-items: start;
 }
@@ -277,6 +269,7 @@ html.dark-theme .feedback-banner.success {
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
+  min-width: 0;
 }
 
 .form-section-title {
@@ -288,7 +281,7 @@ html.dark-theme .feedback-banner.success {
 
 .fields-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
 }
 
@@ -302,6 +295,7 @@ html.dark-theme .feedback-banner.success {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 0.5rem;
   margin-bottom: 0.9rem;
 }
 
@@ -317,34 +311,12 @@ html.dark-theme .feedback-banner.success {
   font-weight: 600;
   cursor: pointer;
   text-decoration: underline;
+  min-height: 32px;
 }
 
-.sizes-input-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 0.75rem;
-}
-
-.size-input-box {
-  background-color: var(--bg-surface-subtle);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  padding: 0.65rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-}
-
-.size-box-label {
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: var(--text-secondary);
-}
-
-.size-number-input {
-  text-align: center;
-  font-weight: 700;
-  font-size: 1rem;
+.clear-sizes-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .form-actions {
@@ -361,6 +333,7 @@ html.dark-theme .feedback-banner.success {
   display: flex;
   flex-direction: column;
   gap: 1rem;
+  min-width: 0;
 }
 
 .summary-header {
@@ -412,6 +385,7 @@ html.dark-theme .feedback-banner.success {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 0.5rem;
   padding: 0.75rem 0.9rem;
   background-color: var(--bg-surface-subtle);
   border: 1px solid var(--border-color);
@@ -433,6 +407,7 @@ html.dark-theme .feedback-banner.success {
   font-size: 1.05rem;
   font-weight: 800;
   color: var(--text-primary);
+  text-align: right;
 }
 
 .total-number.accent {
@@ -442,15 +417,11 @@ html.dark-theme .feedback-banner.success {
 
 @media (min-width: 600px) {
   .fields-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .full-span {
     grid-column: span 2;
-  }
-
-  .sizes-input-grid {
-    grid-template-columns: repeat(4, 1fr);
   }
 
   .submit-btn {
@@ -467,10 +438,6 @@ html.dark-theme .feedback-banner.success {
   .summary-card {
     position: sticky;
     top: 1.5rem;
-  }
-
-  .sizes-input-grid {
-    grid-template-columns: repeat(7, 1fr);
   }
 }
 </style>

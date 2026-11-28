@@ -2,10 +2,17 @@ import type { AuthSession, LoginCredentials } from '@/types';
 
 const AUTH_SESSION_KEY = 'ateliefact_auth_session_v1';
 
-// Credenciais iniciais para o MVP local.
-// Estrutura isolada via interface IAuthService para futura substituição por API REST + JWT.
-const MVP_DEFAULT_USER = 'admin';
-const MVP_DEFAULT_PASS = 'admin123';
+/**
+ * Credenciais definidas pelo administrador no arquivo .env.
+ * Variáveis VITE_* são incorporadas ao bundle: este login é apenas um bloqueio
+ * visual provisório, não um mecanismo de segurança real.
+ * A sessão persistida NUNCA armazena a senha.
+ */
+export const AUTH_DEFAULT_USERNAME =
+  (import.meta.env.VITE_APP_USERNAME || '').trim() || 'admin';
+
+const CONFIGURED_USERNAME = AUTH_DEFAULT_USERNAME;
+const CONFIGURED_PASSWORD = import.meta.env.VITE_APP_PASSWORD || 'admin123';
 
 export interface IAuthService {
   login(credentials: LoginCredentials): Promise<AuthSession>;
@@ -16,13 +23,13 @@ export interface IAuthService {
 
 class LocalAuthService implements IAuthService {
   async login(credentials: LoginCredentials): Promise<AuthSession> {
-    // Simula latência mínima de verificação assíncrona para feedback visual na UI
-    await new Promise((resolve) => setTimeout(resolve, 350));
+    // Pequena latência para feedback visual na UI
+    await new Promise((resolve) => setTimeout(resolve, 300));
 
     const user = credentials.username.trim();
     const pass = credentials.password;
 
-    if (user !== MVP_DEFAULT_USER || pass !== MVP_DEFAULT_PASS) {
+    if (user !== CONFIGURED_USERNAME || pass !== CONFIGURED_PASSWORD) {
       throw new Error('Usuário ou senha inválidos.');
     }
 
@@ -46,6 +53,8 @@ class LocalAuthService implements IAuthService {
       if (!raw) return null;
       const parsed = JSON.parse(raw) as AuthSession;
       if (!parsed || !parsed.token || !parsed.username) return null;
+      // Se o usuário configurado no .env mudar, a sessão antiga deixa de valer.
+      if (parsed.username !== CONFIGURED_USERNAME) return null;
       return parsed;
     } catch {
       return null;
